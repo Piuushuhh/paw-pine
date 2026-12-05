@@ -21,6 +21,7 @@ const navigate=async path=>{await call('Page.navigate',{url:'http://127.0.0.1:41
 let previousBag;
 try{
  await call('Page.enable');await call('Runtime.enable');await navigate('/');
+ await evaluate("sessionStorage.removeItem('pet-world-entered')");await navigate('/');await until("!!document.querySelector('.pet-world')");await click('.world-enter');await until("!document.querySelector('.pet-world')");await navigate('/');assert.equal(await evaluate("!!document.querySelector('.pet-world')"),false);await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await evaluate("sessionStorage.removeItem('pet-world-entered')");await navigate('/');await until("!!document.querySelector('.pet-world')");await click('.world-enter');await until("!document.querySelector('.pet-world')");await call('Emulation.setEmulatedMedia',{features:[]});
  assert.match(await evaluate("document.querySelector('.hero h1').innerText"),/Find your/);
  previousBag=await evaluate("localStorage.getItem('paw-and-pine:cart')");
  await evaluate("localStorage.removeItem('paw-and-pine:cart')");

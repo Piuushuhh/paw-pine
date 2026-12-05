@@ -1,3 +1,4 @@
+import { PetWorldIntro, StorefrontMotion } from './PetWorld';
 import { useEffect, useMemo, useState } from 'react';
 import { CART_STORAGE_KEY, matchesAge, readCart } from './store';
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from './router';
@@ -32,7 +33,7 @@ function App(){
  const count=Object.values(cart).reduce((a,b)=>a+b,0); const subtotal=Object.entries(cart).reduce((sum,[id,n])=>sum+(products.find(p=>p.id===id)?.price??0)*n,0);
  const add=(id:string)=>{setCart(c=>({...c,[id]:(c[id]||0)+1}));setNotice('Added to your bag');setTimeout(()=>setNotice(''),2300)};
  const qty=(id:string,n:number)=>setCart(c=>{const next={...c}; if(n<1)delete next[id];else next[id]=n;return next});
- return <div className="app"><div className="announcement">A little more joy, delivered. Free shipping on orders over $75 <ArrowRight size={13}/></div>
+ return <div className="app"><PetWorldIntro/><StorefrontMotion/><div className="announcement">A little more joy, delivered. Free shipping on orders over $75 <ArrowRight size={13}/></div>
  <header className="header"><Link to="/" className="brand" onClick={()=>setMobile(false)}><span className="brand-mark"><PawPrint size={20}/></span><span>paw<span className="amp">&</span>pine<small>THE PET CENTRE</small></span></Link>
  <nav id="main-navigation" className={mobile?'nav nav-open':'nav'}><NavLink to="/pets" onClick={()=>setMobile(false)}>Our pets</NavLink><NavLink to="/shop" onClick={()=>setMobile(false)}>Shop</NavLink><NavLink to="/services" onClick={()=>setMobile(false)}>Services</NavLink><NavLink to="/about" onClick={()=>setMobile(false)}>Our story</NavLink><NavLink to="/contact" onClick={()=>setMobile(false)}>Visit us</NavLink></nav>
  <div className="head-actions"><button className="icon-btn search-head" aria-label="Search" onClick={()=>navigate('/shop')}><Search size={19}/></button><button className="icon-btn bag-btn" aria-label={`Shopping bag, ${count} items`} onClick={()=>setCartOpen(true)}><ShoppingBag size={19}/>{count>0&&<i>{count}</i>}</button><Link to="/contact" className="button button-dark head-visit">Plan a visit <ArrowUpRight size={15}/></Link><button className="icon-btn mobile-toggle" onClick={()=>setMobile(v=>!v)} aria-label="Toggle menu" aria-expanded={mobile} aria-controls="main-navigation">{mobile?<X/>:<Menu/>}</button></div>
