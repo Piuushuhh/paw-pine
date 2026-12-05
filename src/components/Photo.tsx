@@ -1,0 +1,2 @@
+﻿import {useState,type ImgHTMLAttributes} from 'react';
+export function Photo({alt='',className='',onLoad,onError,...props}:ImgHTMLAttributes<HTMLImageElement>){const [state,setState]=useState('loading');return <><img {...props} alt={alt} decoding="async" className={`${className} photo-${state}`} onLoad={e=>{setState('loaded');onLoad?.(e)}} onError={e=>{setState('error');onError?.(e)}}/>{state==='error'&&<span className="photo-unavailable" role="img" aria-label={alt}><span>{alt}<small>Photography is temporarily unavailable</small></span></span>}</>}

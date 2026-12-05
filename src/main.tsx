@@ -4,3 +4,4 @@ import { BrowserRouter } from './router';
 import App from './App';
 import './styles.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><App /></BrowserRouter></React.StrictMode>);
+import './premium.css';

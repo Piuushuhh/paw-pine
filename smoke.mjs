@@ -21,7 +21,7 @@ const navigate=async path=>{await call('Page.navigate',{url:'http://127.0.0.1:41
 let previousBag;
 try{
  await call('Page.enable');await call('Runtime.enable');await navigate('/');
- await evaluate("sessionStorage.removeItem('pet-world-entered')");await navigate('/');await until("!!document.querySelector('.pet-world')");await click('.world-enter');await until("!document.querySelector('.pet-world')");await navigate('/');assert.equal(await evaluate("!!document.querySelector('.pet-world')"),false);await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await evaluate("sessionStorage.removeItem('pet-world-entered')");await navigate('/');await until("!!document.querySelector('.pet-world')");await click('.world-enter');await until("!document.querySelector('.pet-world')");await call('Emulation.setEmulatedMedia',{features:[]});
+ assert.equal(await evaluate("!!document.querySelector('.pet-world')"),false);
  assert.match(await evaluate("document.querySelector('.hero h1').innerText"),/Find your/);
  previousBag=await evaluate("localStorage.getItem('paw-and-pine:cart')");
  await evaluate("localStorage.removeItem('paw-and-pine:cart')");
@@ -29,10 +29,10 @@ try{
  await select('.filters select','Under 3 months');await until("document.querySelectorAll('.explorer-grid .pet-card').length===3");
  assert.deepEqual(await evaluate("[...document.querySelectorAll('.explorer-grid h3')].map(n=>n.textContent)"),['Pippin','Sunny & Sage','Miso']);
  await select('.filters select','3+ months');await until("document.querySelectorAll('.explorer-grid .pet-card').length===5");
- await click('.explorer-grid .pet-card');await until("!!document.querySelector('.mini-form')");
+ await click('.explorer-grid .pet-card-link');await until("!!document.querySelector('.mini-form')");
  await evaluate("document.querySelector('.mini-form input[type=email]').value='smoke@example.test';document.querySelector('.mini-form').requestSubmit()");await until("!!document.querySelector('.detail-copy .success-box')");
- await click('.related .pet-card');await until("!!document.querySelector('.mini-form')&&!document.querySelector('.detail-copy .success-box')");
- assert.equal(await evaluate("document.querySelector('.nav a').getAttribute('aria-current')"),'page');
+ await click('.related .pet-card-link');await until("!!document.querySelector('.mini-form')&&!document.querySelector('.detail-copy .success-box')");
+ assert.equal(await evaluate("document.querySelectorAll('.nav a')[1].getAttribute('aria-current')"),'page');
  await navigate('/shop');await select('.shop-controls select','Price: low to high');await until("document.querySelector('.shop-grid .product-info>b').textContent==='$24'");
  await click('.shop-grid .product-photo');await until("!!document.querySelector('.detail-copy>.button')");await click('.detail-copy>.button');await until("document.querySelector('.bag-btn i')?.textContent==='1'");
  await click('.bag-btn');await until("!!document.querySelector('.cart-drawer')");await click('.cart-drawer .qty button:last-child');await until("document.querySelector('.cart-drawer .qty span').textContent==='2'");
@@ -45,12 +45,30 @@ try{
  await click('.mobile-toggle');await until("document.querySelector('.mobile-toggle').getAttribute('aria-expanded')==='true'");await click('.nav a[href="/contact"]');await until("!!document.querySelector('.contact-form')&&!document.querySelector('.nav-open')");
  await select('.contact-form select','Plan a visit');await until("!!document.querySelector('.contact-form input[type=date]')");assert.equal(await evaluate("document.querySelector('.contact-form').checkValidity()"),false);
  await evaluate(`{const f=document.querySelector('.contact-form');f.querySelector('input[placeholder="Your name"]').value='Demo';f.querySelector('input[type=email]').value='smoke@example.test';f.querySelector('textarea').value='A visit please';f.requestSubmit()}`);await until("!!document.querySelector('.contact-form-card .success-box')");
+
+ await navigate('/services');await click('.service-card .button');await until("!!document.querySelector('.booking-modal')");assert.equal(await evaluate("document.querySelector('.booking-modal').closest('main').inert"),false);assert.equal(await evaluate("document.querySelector('.booking-modal').contains(document.activeElement)"),true);await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await until("!document.querySelector('.booking-modal')");
+ await navigate('/signup');
+ assert.equal(await evaluate("document.querySelector('.auth-form').checkValidity()"),false);
+ await evaluate(`{const f=document.querySelector('.auth-form');f.elements.name.value='Taylor';f.elements.email.value='test@example.com';f.elements.password.value='password123';f.elements.confirm.value='different123';f.requestSubmit()}`);
+ await until("!!document.querySelector('.form-error')");
+ await evaluate("document.querySelector('[name=confirm]').value='password123';document.querySelector('.auth-form').requestSubmit()");
+ await until("!!document.querySelector('.auth-confirm')");
+ await navigate('/login');await click('.password-wrap button');
+ assert.equal(await evaluate("document.querySelector('[name=password]').type"),'text');
+ await click('.form-options button');await until("document.querySelector('.auth-content h1').textContent==='A fresh beginning.'");
+ await navigate('/transactions');await select('.table-toolbar select','Cancelled');await until("!!document.querySelector('.empty-state')");
+ await select('.table-toolbar select','Completed');await until("document.querySelectorAll('.transaction-card').length===1");await click('.transaction-card>.text-link');await until("!!document.querySelector('.transaction-detail')");
+ await click('.assistant-launcher');await until("!!document.querySelector('.assistant-panel')");
+ await evaluate(`{const f=document.querySelector('#assistant-message');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(f,'Show me pets');f.dispatchEvent(new Event('input',{bubbles:true}))}`);
+ await until("!document.querySelector('.assistant-panel form button').disabled");await evaluate("document.querySelector('.assistant-panel form').requestSubmit()");await until("document.querySelectorAll('.chat-message').length===3");
+ await click('.clear-chat');await until("document.querySelectorAll('.chat-message').length===1");await click('.assistant-panel header button');
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await navigate('/');assert.equal(await evaluate("getComputedStyle(document.querySelector('.page-transition')).animationName"),'none');await call('Emulation.setEmulatedMedia',{features:[]});
  for(const width of [390,760,1280]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<761});
-  for(const path of ['/','/pets','/shop','/services','/about','/contact']){await navigate(path);assert.equal(await evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true,`Horizontal overflow at ${width}px on ${path}`)}
+  for(const path of ['/','/pets','/pets/milo','/shop','/shop/bowl','/services','/about','/contact','/login','/signup','/account','/transactions','/privacy','/terms']){await navigate(path);assert.equal(await evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true,`Horizontal overflow at ${width}px on ${path}`)}
  }
  assert.deepEqual(errors,[],'No runtime or React errors');
- console.log('Passed: age filters, enquiry reset, sorting, saved bag, quantities, Escape, mobile menu, contact validation, and 18 responsive page checks.');
+ console.log('Passed: age filters, enquiry reset, sorting, saved bag, quantities, Escape, mobile menu, contact validation, auth validation, transaction states, demo assistant, reduced motion, and 42 responsive page checks.');
 }finally{
  if(previousBag!==undefined)await evaluate(previousBag===null?"localStorage.removeItem('paw-and-pine:cart')":`localStorage.setItem('paw-and-pine:cart',${JSON.stringify(previousBag)})`);
  await call('Emulation.clearDeviceMetricsOverride');await navigate('/');ws.close();
