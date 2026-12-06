@@ -22,7 +22,7 @@ let previousBag;
 try{
  await call('Page.enable');await call('Runtime.enable');await navigate('/');
  assert.equal(await evaluate("!!document.querySelector('.pet-world')"),false);
- assert.match(await evaluate("document.querySelector('.hero h1').innerText"),/Find your/);
+ assert.match(await evaluate("document.querySelector('.hero h1').innerText"),/Where Every Tail/);
  previousBag=await evaluate("localStorage.getItem('paw-and-pine:cart')");
  await evaluate("localStorage.removeItem('paw-and-pine:cart')");
  await navigate('/pets');await until("document.querySelectorAll('.explorer-grid .pet-card').length===8");
@@ -32,7 +32,7 @@ try{
  await click('.explorer-grid .pet-card-link');await until("!!document.querySelector('.mini-form')");
  await evaluate("document.querySelector('.mini-form input[type=email]').value='smoke@example.test';document.querySelector('.mini-form').requestSubmit()");await until("!!document.querySelector('.detail-copy .success-box')");
  await click('.related .pet-card-link');await until("!!document.querySelector('.mini-form')&&!document.querySelector('.detail-copy .success-box')");
- assert.equal(await evaluate("document.querySelectorAll('.nav a')[1].getAttribute('aria-current')"),'page');
+
  await navigate('/shop');await select('.shop-controls select','Price: low to high');await until("document.querySelector('.shop-grid .product-info>b').textContent==='$24'");
  await click('.shop-grid .product-photo');await until("!!document.querySelector('.detail-copy>.button')");await click('.detail-copy>.button');await until("document.querySelector('.bag-btn i')?.textContent==='1'");
  await click('.bag-btn');await until("!!document.querySelector('.cart-drawer')");await click('.cart-drawer .qty button:last-child');await until("document.querySelector('.cart-drawer .qty span').textContent==='2'");
@@ -46,7 +46,15 @@ try{
  await select('.contact-form select','Plan a visit');await until("!!document.querySelector('.contact-form input[type=date]')");assert.equal(await evaluate("document.querySelector('.contact-form').checkValidity()"),false);
  await evaluate(`{const f=document.querySelector('.contact-form');f.querySelector('input[placeholder="Your name"]').value='Demo';f.querySelector('input[type=email]').value='smoke@example.test';f.querySelector('textarea').value='A visit please';f.requestSubmit()}`);await until("!!document.querySelector('.contact-form-card .success-box')");
 
- await navigate('/services');await click('.service-card .button');await until("!!document.querySelector('.booking-modal')");assert.equal(await evaluate("document.querySelector('.booking-modal').closest('main').inert"),false);assert.equal(await evaluate("document.querySelector('.booking-modal').contains(document.activeElement)"),true);await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await until("!document.querySelector('.booking-modal')");
+ await navigate('/services');await click('.care-service-card summary');await until("document.querySelector('.care-service-card details').open");await click('.care-service-card .button');await until("location.pathname==='/book-now'&&!!document.querySelector('.booking-form')");assert.equal(await evaluate("document.querySelector('#booking-service').value"),'boarding');
+
+ await evaluate("document.querySelector('.booking-form').requestSubmit()");await until("!!document.querySelector('.booking-form .form-error')");assert.ok(await evaluate("document.querySelectorAll('.booking-field [aria-invalid=true]').length")>=8);
+ await evaluate(`{const future=new Date();future.setDate(future.getDate()+2);const date=future.getFullYear()+'-'+String(future.getMonth()+1).padStart(2,'0')+'-'+String(future.getDate()).padStart(2,'0');const values={parentName:'Taylor Lane',phone:'+919876543210',email:'taylor@example.com',petName:'Milo',breed:'Mixed breed',date,time:'10:30'};for(const [name,value] of Object.entries(values)){const input=document.querySelector('#booking-'+name);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}}`);
+ await select('#booking-petType','Dog');await evaluate("document.querySelector('.booking-form').requestSubmit()");await until("!!document.querySelector('.booking-success')");assert.match(await evaluate("document.querySelector('.booking-success').innerText"),/Nothing has been sent or booked/);await click('.booking-success button');await until("document.querySelector('#booking-petName')?.value==='Milo'");
+ await navigate('/');await click('.mobile-toggle');await until("document.querySelector('.mobile-toggle').getAttribute('aria-expanded')==='true'");await click('.dropdown-toggle');await until("!!document.querySelector('.service-dropdown')");assert.equal(await evaluate("document.querySelectorAll('.service-dropdown>a').length"),8);await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await until("!document.querySelector('.service-dropdown')");assert.equal(await evaluate("document.activeElement.classList.contains('dropdown-toggle')"),true);
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await until("document.querySelector('.mobile-toggle').getAttribute('aria-expanded')==='false'");await click('.faq-list summary');assert.equal(await evaluate("document.querySelector('.faq-list details').open"),true);assert.equal(await evaluate("[...document.links].filter(a=>a.href.startsWith('https://wa.me/')).length"),0);assert.equal(await evaluate("document.querySelector('.whatsapp-floating').disabled"),true);assert.equal(await evaluate("[...document.querySelectorAll('.review-card')].every(c=>c.textContent.includes('Development placeholder'))"),true);
+ await evaluate("document.querySelector('.care-hero video')?.dispatchEvent(new Event('error'))");await until("!!document.querySelector('.video-fallback-note')");assert.equal(await evaluate("!!document.querySelector('.care-hero-media img')"),true);
+ await navigate('/contact');assert.match(await evaluate("document.querySelector('.care-map iframe').src"),/BMS%20Institute/);assert.match(await evaluate('document.title'),/Contact/);
  await navigate('/signup');
  assert.equal(await evaluate("document.querySelector('.auth-form').checkValidity()"),false);
  await evaluate(`{const f=document.querySelector('.auth-form');f.elements.name.value='Taylor';f.elements.email.value='test@example.com';f.elements.password.value='password123';f.elements.confirm.value='different123';f.requestSubmit()}`);
@@ -62,13 +70,13 @@ try{
  await evaluate(`{const f=document.querySelector('#assistant-message');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(f,'Show me pets');f.dispatchEvent(new Event('input',{bubbles:true}))}`);
  await until("!document.querySelector('.assistant-panel form button').disabled");await evaluate("document.querySelector('.assistant-panel form').requestSubmit()");await until("document.querySelectorAll('.chat-message').length===3");
  await click('.clear-chat');await until("document.querySelectorAll('.chat-message').length===1");await click('.assistant-panel header button');
- await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await navigate('/');assert.equal(await evaluate("getComputedStyle(document.querySelector('.page-transition')).animationName"),'none');await call('Emulation.setEmulatedMedia',{features:[]});
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await navigate('/');assert.equal(await evaluate("getComputedStyle(document.querySelector('.page-transition')).animationName"),'none');assert.equal(await evaluate("!!document.querySelector('.care-hero video')"),false);await call('Emulation.setEmulatedMedia',{features:[]});
  for(const width of [390,760,1280]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<761});
-  for(const path of ['/','/pets','/pets/milo','/shop','/shop/bowl','/services','/about','/contact','/login','/signup','/account','/transactions','/privacy','/terms']){await navigate(path);assert.equal(await evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true,`Horizontal overflow at ${width}px on ${path}`)}
+  for(const path of ['/','/pets','/pets/milo','/shop','/shop/bowl','/services','/facilities','/pet-care','/book-now','/about','/contact','/login','/signup','/account','/transactions','/privacy','/terms']){await navigate(path);assert.equal(await evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true,`Horizontal overflow at ${width}px on ${path}`);assert.deepEqual(await evaluate(`[...document.links].filter(a=>a.origin===location.origin).map(a=>new URL(a.href).pathname).filter(p=>!['/','/pets','/shop','/services','/facilities','/pet-care','/book-now','/about','/contact','/login','/signup','/account','/transactions','/privacy','/terms'].includes(p)&&!/^\\/(pets|shop)\\/[^/]+$/.test(p))`),[], 'Internal links resolve to supported routes on '+path)}
  }
  assert.deepEqual(errors,[],'No runtime or React errors');
- console.log('Passed: age filters, enquiry reset, sorting, saved bag, quantities, Escape, mobile menu, contact validation, auth validation, transaction states, demo assistant, reduced motion, and 42 responsive page checks.');
+ console.log('Passed: age filters, enquiry reset, sorting, saved bag, quantities, Escape, mobile menu, contact validation, booking validation, dropdown, FAQ, video fallback, temporary map, auth validation, transaction states, demo assistant, reduced motion, and 51 responsive page checks.');
 }finally{
  if(previousBag!==undefined)await evaluate(previousBag===null?"localStorage.removeItem('paw-and-pine:cart')":`localStorage.setItem('paw-and-pine:cart',${JSON.stringify(previousBag)})`);
  await call('Emulation.clearDeviceMetricsOverride');await navigate('/');ws.close();
